@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "pumpkin_key_auth",
+	"version": "${version}",
+	"name": "Pumpkin Key Auth",
+	"description": "Joins Pumpkin servers with a personal key when the Minecraft account cannot be verified.",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.keyauth.KeyAuth"
+		],
+		"modmenu": [
+			"io.github.keyauth.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		{
+			"config": "pumpkin_key_auth.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

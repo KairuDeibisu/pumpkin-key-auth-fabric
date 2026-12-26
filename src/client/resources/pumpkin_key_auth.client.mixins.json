@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "io.github.keyauth.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientHandshakePacketListenerImplMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

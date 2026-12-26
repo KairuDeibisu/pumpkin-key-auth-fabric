@@ -1,35 +1,114 @@
-# Pumpkin Key Auth: Fabric mod
+# Pumpkin Key Auth
 
-Client mod for Minecraft 26.4.1. Lets you join an online-mode Pumpkin server without a Minecraft account
-that Mojang can verify, by proving who you are with a personal Ed25519 key.
+[![Build](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/KairuDeibisu/pumpkin-key-auth-fabric)](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/releases/latest)
 
-The server needs the [Pumpkin Key Auth plugin](https://github.com/KairuDeibisu/pumpkin-key-auth).
+A Fabric mod that lets you join a [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) server with an offline
+account. You prove who you are with a personal key, so the server never needs a password from you.
 
-## Build
+**[Download the latest version](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/releases/latest)**
+
+> [!NOTE]
+> This only works on servers that run the [Pumpkin Key Auth plugin](https://github.com/KairuDeibisu/pumpkin-key-auth).
+> Other online-mode servers still turn offline accounts away.
+
+## Features
+
+- **No password on the server.** The server only knows your public key, which is safe to share.
+- **Encrypted on your computer.** Your private key is locked with a passphrase you choose.
+- **24-word backup.** Write the words down to get your key back or move it to another computer.
+- **Works next to a normal account.** With a valid Minecraft account, you join servers as usual.
+
+## Install
+
+You need:
+
+| | Version |
+|---|---|
+| Minecraft: Java Edition | 26.4.1 |
+| [Fabric Loader](https://fabricmc.net/use/) | 0.20.1 or newer |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | for 26.4.1 |
+| [Mod Menu](https://modrinth.com/mod/modmenu) | optional, adds the settings screen |
+
+1. Install Fabric Loader.
+2. Download `pumpkin-key-auth-<version>.jar` from the
+   [latest release](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/releases/latest), not the "Source code" files.
+3. Put it in your `mods` folder together with Fabric API, and Mod Menu if you want it.
+
+## First start
+
+1. **Choose a passphrase** of at least 8 characters. You enter it each time you start Minecraft.
+2. **Write down your 24 words** on paper, in order. They are the only way back in if you forget the
+   passphrase or lose the key file.
+3. **Get approved.** Join the server once. It kicks you with a message that shows your public key. Send that
+   to an admin, and join again after they approve you.
+
+New to public and private keys? The [player guide](https://github.com/KairuDeibisu/pumpkin-key-auth#readme)
+explains them in plain words.
+
+## Settings
+
+Open Mod Menu, select **Pumpkin Key Auth** and open its settings.
+
+| Button | What it does |
+|---|---|
+| **Copy public key** | Copies the key an admin needs to approve you |
+| **Show phrase** | Shows your 24 words |
+| **Enter phrase** | Restores a key from its 24 words |
+| **Export file...** | Saves your 24 words to a file, **not encrypted** |
+| **Import file...** | Restores a key from an exported file |
+| **Unlock key** | Replaces *Show phrase* while your key is locked |
+
+Restoring a key asks for a new passphrase. The key it replaces is kept as a backup.
+
+## Keep your key safe
+
+> [!WARNING]
+> Anyone who has your 24 words or your exported file can join as you, even without your passphrase.
+> Never send them to anyone. An admin only ever needs your **public key**.
+
+If someone else has seen your words, ask an admin to remove your key.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "Failed to verify username!" | Your key may be locked: restart Minecraft and enter your passphrase. Also check that the server runs the plugin. |
+| "Your key is not approved yet" | Send the public key in the message to an admin. |
+| "Your key belongs to the username ..." | Join with that username, or ask an admin to change it. |
+| Forgot your passphrase | On the unlock screen, choose **Forgot it? Use your 24 words**. |
+| "Your key could not be loaded" | Look for `pumpkin_key_auth` in `logs/latest.log`. |
+
+Still stuck? [Open an issue](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/issues). Never include your
+24 words or your key file.
+
+## How it works
+
+1. The game and the server encrypt the connection, as in any online-mode login. Both compute the same hash
+   from that connection's keys.
+2. Mojang does not recognize the offline account, so the plugin asks the mod for a key.
+3. The mod signs the hash with your Ed25519 private key and sends the signature with your public key.
+4. The plugin checks the signature, and that the key is approved for your username.
+
+The mod signs the hash it computed itself, never one the server sent. The hash is different for every
+connection, so a signature can't be used again on another one. Your private key is never sent.
+
+The key is stored in `config/pumpkin-key-auth/identity.key`, encrypted with AES-256-GCM. The encryption key
+comes from your passphrase through PBKDF2-HMAC-SHA256 with 600,000 iterations. The 24 words are the private
+key itself as a BIP-39 phrase.
+
+## Build from source
+
+You need JDK 25.
 
 ```bash
-./gradlew build # needs JDK 25
+git clone https://github.com/KairuDeibisu/pumpkin-key-auth-fabric.git
+cd pumpkin-key-auth-fabric
+./gradlew build
 ```
 
-The jar is written to `build/libs/`.
+The jar is written to `build/libs/`. GitHub also builds every push to `main` and every pull request, and
+attaches the jar to the run.
 
-GitHub builds every push to `main` and every pull request. The jar is attached to each run on the
-[Actions page](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/actions) (you need to be signed in to GitHub).
-
-To publish a release, set `version` in `gradle.properties`, then push a tag with the same version, such as `v0.5.0`.
-
-## Use
-
-Put the mod and Fabric API in `mods/`. The first time the title screen shows, you choose a passphrase
-of at least 8 characters. It encrypts your private key in `config/pumpkin-key-auth/identity.key`
-(PBKDF2 and AES-256-GCM), and you enter it each time you start the game. A key from an older version
-of the mod is kept and encrypted the same way.
-
-Next you see 24 words. Write them down: they are your private key as a BIP-39 phrase, and the only way
-back in if you forget the passphrase or lose the file. The passphrase does not protect the words, so
-anyone who has them can join as you.
-
-The settings in Mod Menu (optional) copy your public key, show the words, export them to a file, and
-restore a key from either. Restoring asks for a new passphrase and keeps the replaced key as
-`identity-replaced-<time>.key`, still encrypted with its old one. The public key is also in the kick
-message of a server that does not know it yet.
+To publish a release, set `version` in `gradle.properties`, commit it, then push a tag with the same version,
+such as `v0.5.1`.

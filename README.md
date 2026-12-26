@@ -3,21 +3,32 @@
 [![Build](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/KairuDeibisu/pumpkin-key-auth-fabric)](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/releases/latest)
 
-A Fabric mod that lets you join a [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) server with an offline
-account. You prove who you are with a personal key, so the server never needs a password from you.
+Two-factor login for [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) Minecraft servers. Your account says who
+you are, and a personal key that only you have proves it. It happens to work with offline accounts too.
 
 **[Download the latest version](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/releases/latest)**
 
-> [!NOTE]
-> This only works on servers that run the [Pumpkin Key Auth plugin](https://github.com/KairuDeibisu/pumpkin-key-auth).
-> Other online-mode servers still turn offline accounts away.
+> [!IMPORTANT]
+> **Two-factor for Minecraft accounts is planned for a future update.** For now, servers only ask for your key
+> when you join with an offline account. A Minecraft account joins as usual, without the extra check.
 
-## Features
+## What works today
 
+| You join with | First check | Second check | Status |
+|---|---|---|---|
+| A Minecraft account | Mojang | Your key | **Planned** |
+| An offline account | Your key | None, Mojang can't check this account | **Available** |
+
+The server needs the [Pumpkin Key Auth plugin](https://github.com/KairuDeibisu/pumpkin-key-auth). The mod changes
+nothing on servers without it.
+
+## Why a key?
+
+- **A stolen account won't be enough.** Once two-factor is available, someone who gets into your Minecraft
+  account still can't join as you without your key.
 - **No password on the server.** The server only knows your public key, which is safe to share.
 - **Encrypted on your computer.** Your private key is locked with a passphrase you choose.
 - **24-word backup.** Write the words down to get your key back or move it to another computer.
-- **Works next to a normal account.** With a valid Minecraft account, you join servers as usual.
 
 ## Install
 
@@ -84,11 +95,15 @@ Still stuck? [Open an issue](https://github.com/KairuDeibisu/pumpkin-key-auth-fa
 
 ## How it works
 
+This is how an offline account joins today:
+
 1. The game and the server encrypt the connection, as in any online-mode login. Both compute the same hash
    from that connection's keys.
 2. Mojang does not recognize the offline account, so the plugin asks the mod for a key.
 3. The mod signs the hash with your Ed25519 private key and sends the signature with your public key.
 4. The plugin checks the signature, and that the key is approved for your username.
+
+Two-factor will use the same key and signature, but after Mojang has accepted the account.
 
 The mod signs the hash it computed itself, never one the server sent. The hash is different for every
 connection, so a signature can't be used again on another one. Your private key is never sent.

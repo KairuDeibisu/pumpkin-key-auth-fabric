@@ -22,6 +22,12 @@ you are, and a personal key that only you have proves it. It happens to work wit
 The server needs the [Pumpkin Key Auth plugin](https://github.com/KairuDeibisu/pumpkin-key-auth). The mod changes
 nothing on servers without it.
 
+## What it doesn't do
+
+The mod only handles login with the server. It doesn't include or download Minecraft, unlock paid accounts, or
+get you into other servers that require one. It also doesn't bypass or change the launcher's check that you own
+the game.
+
 ## Why a key?
 
 - **A stolen account won't be enough.** Once two-factor is available, someone who gets into your Minecraft

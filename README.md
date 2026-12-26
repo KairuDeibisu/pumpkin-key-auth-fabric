@@ -13,6 +13,11 @@ The server needs the [Pumpkin Key Auth plugin](https://github.com/KairuDeibisu/p
 
 The jar is written to `build/libs/`.
 
+GitHub builds every push to `main` and every pull request. The jar is attached to each run on the
+[Actions page](https://github.com/KairuDeibisu/pumpkin-key-auth-fabric/actions) (you need to be signed in to GitHub).
+
+To publish a release, set `version` in `gradle.properties`, then push a tag with the same version, such as `v0.5.0`.
+
 ## Use
 
 Put the mod and Fabric API in `mods/`. The first time the title screen shows, you choose a passphrase

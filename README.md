@@ -121,7 +121,8 @@ key itself as a BIP-39 phrase.
 ## Build from source
 
 You need JDK 25. To reproduce the release byte for byte, use the exact Eclipse Temurin JDK version in
-[`.java-version`](.java-version) (x64). Gradle and the direct dependency versions are pinned by the project.
+[`.java-version`](.java-version) (x64). CI uses the official [Temurin downloads](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2)
+and verifies their SHA-256 checksums before installation. Gradle and the direct dependency versions are also pinned.
 
 ```bash
 git clone https://github.com/KairuDeibisu/pumpkin-key-auth-fabric.git

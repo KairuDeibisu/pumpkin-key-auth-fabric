@@ -12,18 +12,36 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-26.04
+            copy: linux
+          - os: windows-2025
+            copy: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: source-${{ matrix.copy }}
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
-          java-version: 25
-          cache: gradle
+          java-version-file: source-${{ matrix.copy }}/.java-version
+          architecture: x64
+
+      - name: Check Gradle wrapper
+        working-directory: source-${{ matrix.copy }}
+        run: echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
 
       - name: Check that the tag matches the mod version
+        working-directory: source-${{ matrix.copy }}
         if: github.ref_type == 'tag'
         run: |
           version="$(sed -n 's/^version=//p' gradle.properties)"
@@ -32,28 +50,66 @@ jobs:
             exit 1
           fi
 
-      - run: ./gradlew build --no-daemon
+      - name: Build from scratch
+        working-directory: source-${{ matrix.copy }}
+        run: ./gradlew clean build --no-daemon --no-build-cache
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pumpkin-key-auth-${{ matrix.copy }}
+          path: source-${{ matrix.copy }}/build/libs/*.jar
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pumpkin-key-auth-linux
+          path: dist
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pumpkin-key-auth-windows
+          path: rebuilt
+
+      - name: Verify reproducible JARs
+        shell: bash
+        run: |
+          export LC_ALL=C
+          (cd dist && sha256sum *.jar > SHA256SUMS)
+          (cd rebuilt && sha256sum *.jar > SHA256SUMS)
+          diff -u dist/SHA256SUMS rebuilt/SHA256SUMS
+          cat dist/SHA256SUMS
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pumpkin-key-auth
-          path: build/libs/*.jar
+          path: |
+            dist/*.jar
+            dist/SHA256SUMS
           if-no-files-found: error
 
   release:
     if: github.ref_type == 'tag'
-    needs: build
-    runs-on: ubuntu-latest
+    needs: verify
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: pumpkin-key-auth
           path: dist
 
+      - name: Check verified artifacts
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.jar --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/*.jar dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

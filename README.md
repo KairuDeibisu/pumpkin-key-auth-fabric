@@ -120,16 +120,38 @@ key itself as a BIP-39 phrase.
 
 ## Build from source
 
-You need JDK 25.
+You need JDK 25. To reproduce the release byte for byte, use the exact Eclipse Temurin JDK version in
+[`.java-version`](.java-version) (x64). Gradle and the direct dependency versions are pinned by the project.
 
 ```bash
 git clone https://github.com/KairuDeibisu/pumpkin-key-auth-fabric.git
 cd pumpkin-key-auth-fabric
-./gradlew build
+./gradlew clean build --no-daemon --no-build-cache
 ```
 
-The jar is written to `build/libs/`. GitHub also builds every push to `main` and every pull request, and
-attaches the jar to the run.
+The jar is written to `build/libs/`. GitHub independently builds every push to `main`, every pull request,
+and every release tag on Linux and Windows. It compares the SHA-256 hashes of all built jars and only
+publishes a release if they match. The verified `pumpkin-key-auth` build artifact includes `SHA256SUMS`.
+
+### Verify a release
+
+Check out the release tag (replace `v0.5.1` with the version you want to verify), use the exact JDK
+listed in that tag's `.java-version`, and build from a clean checkout:
+
+```bash
+git checkout v0.5.1
+./gradlew clean build --no-daemon --no-build-cache
+```
+
+Download `SHA256SUMS` from the matching GitHub release. From `build/libs/`, verify the locally built jars
+against it (on Windows, use Git Bash):
+
+```bash
+sha256sum --check /path/to/SHA256SUMS
+```
+
+A matching hash means your local jar is byte-for-byte identical to the verified release jar. Older releases
+published before these checks were introduced do not necessarily include a checksum file.
 
 To publish a release, set `version` in `gradle.properties`, commit it, then push a tag with the same version,
 such as `v0.5.1`.

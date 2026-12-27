@@ -13,12 +13,17 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-26.04
             copy: linux
+            jdk-archive: OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+            jdk-sha256: 760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0
           - os: windows-2025
             copy: windows
+            jdk-archive: OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip
+            jdk-sha256: 849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -30,9 +35,19 @@ jobs:
           path: source-${{ matrix.copy }}
           persist-credentials: false
 
+      - name: Download and verify the pinned Temurin JDK
+        env:
+          JDK_ARCHIVE: ${{ matrix.jdk-archive }}
+          JDK_SHA256: ${{ matrix.jdk-sha256 }}
+        run: |
+          curl --fail --location --retry 3 --output "$JDK_ARCHIVE" "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/$JDK_ARCHIVE"
+          echo "$JDK_SHA256  $JDK_ARCHIVE" | sha256sum --check
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: temurin
+          distribution: jdkfile
+          jdk-file: ${{ github.workspace }}/${{ matrix.jdk-archive }}
+          force-download: true
           java-version-file: source-${{ matrix.copy }}/.java-version
           architecture: x64
 

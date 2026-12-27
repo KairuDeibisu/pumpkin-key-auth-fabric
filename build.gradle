@@ -56,3 +56,28 @@ tasks.withType(AbstractArchiveTask).configureEach {
 	preserveFileTimestamps = false
 	reproducibleFileOrder = true
 }
+
+// Loom 1.20.2 lists the client-only files in filesystem iteration order.
+// Sort this semicolon-separated manifest attribute after Loom writes it.
+// Preserve all entries and every other manifest attribute.
+afterEvaluate {
+	tasks.named('jar', Jar).configure {
+		doLast { task ->
+			def jarPath = task.archiveFile.get().asFile.toPath()
+			net.fabricmc.loom.util.ZipReprocessorUtil.transformZipEntry(jarPath, 'META-INF/MANIFEST.MF',
+				{ byte[] bytes ->
+					def manifest = new java.util.jar.Manifest(new ByteArrayInputStream(bytes))
+					def attributes = manifest.mainAttributes
+					def key = 'Fabric-Loom-Client-Only-Entries'
+					def entries = attributes.getValue(key)
+					if (!entries) {
+						throw new GradleException("Expected Loom's client-only manifest entries")
+					}
+					attributes.putValue(key, entries.split(';').sort().join(';'))
+					def output = new ByteArrayOutputStream()
+					manifest.write(output)
+					return output.toByteArray()
+				} as net.fabricmc.loom.util.ZipUtils.UnsafeUnaryOperator)
+		}
+	}
+}
